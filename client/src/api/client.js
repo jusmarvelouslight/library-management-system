@@ -1,18 +1,17 @@
-
 const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL || "http://localhost:3000"
 ).replace(/\/$/, "");
 
 async function request(path, options = {}) {
   let response;
+  const token = localStorage.getItem("access_token");
 
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
       ...options,
       headers: {
-        ...(options.body
-          ? { "Content-Type": "application/json" }
-          : {}),
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...options.headers,
       },
     });
@@ -30,7 +29,6 @@ async function request(path, options = {}) {
       : payload?.message ||
         payload?.error ||
         "Something went wrong. Please try again.";
-
     throw new Error(message);
   }
 
@@ -48,6 +46,41 @@ export const authApi = {
     request("/auth/register", {
       method: "POST",
       body: JSON.stringify(details),
+    }),
+};
+
+export const usersApi = {
+  profile: () => request("/users/profile"),
+};
+
+export const booksApi = {
+  list: (params = {}) => {
+    const query = new URLSearchParams({
+      page: String(params.page ?? 1),
+      limit: String(params.limit ?? 100),
+      ...(params.search ? { search: params.search } : {}),
+    });
+    return request(`/books?${query.toString()}`);
+  },
+};
+
+export const borrowRequestsApi = {
+  create: (bookId) =>
+    request("/borrow-requests", {
+      method: "POST",
+      body: JSON.stringify({ bookId }),
+    }),
+};
+
+export const spacesApi = {
+  list: () => request("/spaces"),
+};
+
+export const bookingsApi = {
+  create: (booking) =>
+    request("/bookings", {
+      method: "POST",
+      body: JSON.stringify(booking),
     }),
 };
 
